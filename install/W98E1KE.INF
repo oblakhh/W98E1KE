@@ -1,0 +1,126 @@
+; W98E1KE.INF - W98E1KE 0.5.0
+; Windows 98 SE setup information for W98E1KE.SYS, the W98E1KE NDIS 5.0
+; miniport for the Intel 82579LM/82579V and the Intel 82574L (QEMU e1000e).
+; MIT license. The keys and their sources: docs/windows98-ndis.md "The INF".
+
+[Version]
+Signature="$CHICAGO$"
+Class=Net
+Provider=%V_E1K%
+
+[Manufacturer]
+%V_INTEL%=Intel
+
+[Intel]
+%E1K_82574L.DeviceDesc%=E1K_82574L.ndi, PCI\VEN_8086&DEV_10D3
+%E1K_82579LM.DeviceDesc%=E1K_82579LM.ndi, PCI\VEN_8086&DEV_1502
+%E1K_82579V.DeviceDesc%=E1K_82579V.ndi, PCI\VEN_8086&DEV_1503
+
+; ---- one install section per model: its DeviceID, then the common part
+
+[E1K_82574L.ndi]
+DelReg=E1K.ndis2.delreg
+AddReg=E1K_82574L.ndi.reg, E1K.ndi.reg, E1K.params
+CopyFiles=E1K.CopyFiles
+
+[E1K_82579LM.ndi]
+DelReg=E1K.ndis2.delreg
+AddReg=E1K_82579LM.ndi.reg, E1K.ndi.reg, E1K.params
+CopyFiles=E1K.CopyFiles
+
+[E1K_82579V.ndi]
+DelReg=E1K.ndis2.delreg
+AddReg=E1K_82579V.ndi.reg, E1K.ndi.reg, E1K.params
+CopyFiles=E1K.CopyFiles
+
+[E1K_82574L.ndi.reg]
+HKR,Ndi,DeviceID,,"PCI\VEN_8086&DEV_10D3"
+
+[E1K_82579LM.ndi.reg]
+HKR,Ndi,DeviceID,,"PCI\VEN_8086&DEV_1502"
+
+[E1K_82579V.ndi.reg]
+HKR,Ndi,DeviceID,,"PCI\VEN_8086&DEV_1503"
+
+; ---- common: NDIS loads W98E1KE.SYS as an NDIS 5.0 miniport
+
+[E1K.ndi.reg]
+HKR,,DevLoader,,*ndis
+HKR,,DeviceVxDs,,W98E1KE.SYS
+HKR,,EnumPropPages,,"netdi.dll,EnumPropPages"
+HKR,NDIS,LogDriverName,,"W98E1KE"
+HKR,NDIS,MajorNdisVersion,1,05
+HKR,NDIS,MinorNdisVersion,1,00
+HKR,Ndi\Interfaces,DefUpper,,"ndis3,ndis4,ndis5"
+HKR,Ndi\Interfaces,DefLower,,"ethernet"
+HKR,Ndi\Interfaces,UpperRange,,"ndis5,ndis4,ndis3"
+HKR,Ndi\Interfaces,LowerRange,,"ethernet"
+HKR,Ndi\Interfaces,Upper,,"ndis3,ndis4,ndis5"
+HKR,Ndi\Interfaces,Lower,,"ethernet"
+HKR,Ndi\Install,ndis3,,"E1K.ndis3"
+
+; ---- leftovers of a real-mode (NDIS2) driver installed before ours into
+; the same driver key, as NDIS2 wrapper INFs leave them: with them Windows
+; sets up real-mode networking over the DOS driver (docs/windows98-ndis.md,
+; "Installing over another driver's key"). DelReg: HKR,subkey[,value]
+; and without a value the key is deleted with its subkeys
+
+[E1K.ndis2.delreg]
+HKR,Ndi\Install,ndis2
+HKR,Ndi\Remove
+HKR,NDIS\NDIS2
+
+; ---- Advanced properties (design direction 9, docs/windows98-ndis.md "The INF"): the
+; values are strings in the driver key, read by NdisReadConfiguration and
+; NdisReadNetworkAddress (ndis/design.md "Configuration")
+; SpeedDuplex 1-5 advertise that one mode and autonegotiation stays on.
+; Forcing it is the hidden ForceLink = "1" (core/design.md "Link modes")
+
+[E1K.params]
+HKR,,SpeedDuplex,,"0"
+HKR,Ndi\params\SpeedDuplex,ParamDesc,,"Link Speed & Duplex"
+HKR,Ndi\params\SpeedDuplex,type,,enum
+HKR,Ndi\params\SpeedDuplex,default,,"0"
+HKR,Ndi\params\SpeedDuplex\enum,"0",,"Auto Detect"
+HKR,Ndi\params\SpeedDuplex\enum,"1",,"10 Mbps Half Duplex"
+HKR,Ndi\params\SpeedDuplex\enum,"2",,"10 Mbps Full Duplex"
+HKR,Ndi\params\SpeedDuplex\enum,"3",,"100 Mbps Half Duplex"
+HKR,Ndi\params\SpeedDuplex\enum,"4",,"100 Mbps Full Duplex"
+HKR,Ndi\params\SpeedDuplex\enum,"5",,"1000 Mbps Full Duplex"
+HKR,,InterruptModeration,,"1"
+HKR,Ndi\params\InterruptModeration,ParamDesc,,"Interrupt Moderation"
+HKR,Ndi\params\InterruptModeration,type,,enum
+HKR,Ndi\params\InterruptModeration,default,,"1"
+HKR,Ndi\params\InterruptModeration\enum,"0",,"Off"
+HKR,Ndi\params\InterruptModeration\enum,"1",,"Low Latency (50000/s)"
+HKR,Ndi\params\InterruptModeration\enum,"2",,"Balanced (20000/s)"
+HKR,Ndi\params\InterruptModeration\enum,"3",,"High Throughput (8000/s)"
+HKR,Ndi\params\NetworkAddress,ParamDesc,,"Locally Administered Address"
+HKR,Ndi\params\NetworkAddress,type,,edit
+HKR,Ndi\params\NetworkAddress,optional,,1
+HKR,Ndi\params\NetworkAddress,LimitText,,12
+HKR,Ndi\params\NetworkAddress,UpperCase,,1
+
+[E1K.ndis3]
+CopyFiles=E1K.CopyFiles
+
+[E1K.CopyFiles]
+W98E1KE.SYS
+
+[DestinationDirs]
+DefaultDestDir=11
+E1K.CopyFiles=11
+
+[SourceDisksNames]
+1=%E1K_DISK%,,0001
+
+[SourceDisksFiles]
+W98E1KE.SYS=1
+
+[Strings]
+V_E1K="W98E1KE"
+V_INTEL="Intel"
+E1K_DISK="W98E1KE driver disk"
+E1K_82574L.DeviceDesc="Intel 82574L Gigabit Network Connection (W98E1KE)"
+E1K_82579LM.DeviceDesc="Intel 82579LM Gigabit Network Connection (W98E1KE)"
+E1K_82579V.DeviceDesc="Intel 82579V Gigabit Network Connection (W98E1KE)"

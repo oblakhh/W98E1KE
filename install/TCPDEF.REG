@@ -1,0 +1,10 @@
+REGEDIT4
+
+; TCPDEF.REG - W98E1KE: undo TCPWIN.REG. Deletes DefaultRcvWindow, so
+; Windows 98 SE's TCP/IP (MSTCP) offers its own default receive window
+; again, on every adapter. Nothing else under MSTCP is changed.
+;
+; Merge: double-click the file, choose Yes, then OK, and restart Windows.
+
+[HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\VxD\MSTCP]
+"DefaultRcvWindow"=-

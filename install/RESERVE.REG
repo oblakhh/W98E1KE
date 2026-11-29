@@ -1,0 +1,41 @@
+REGEDIT4
+
+; RESERVE.REG - W98E1KE: reserves physical memory F0000000-F0000FFF in
+; Windows 98 SE, as Device Manager > Computer > Properties > Reserve
+; Resources > Memory > Add with start F0000000 and end F0000FFF does.
+; Windows then never gives that range to a PCI device.
+;
+; Why: on some Intel 6 and 7 Series boards (seen on a Q77 board) a chipset
+; device that the BIOS hides from PCI configuration space answers at
+; F0000000-F0000FFF. Windows 98 does not know it is there and, when the
+; network adapter is disabled and enabled again in Device Manager, can
+; put the adapter's registers on top of it. The driver then refuses the
+; adapter (no network until Windows restarts). Signs of it:
+; - the driver's log (E1KLOG, README.TXT "Troubleshooting") has a line like
+;     E ... PCI: BAR0 f0000000 overlaps another device: with our
+;     decoding off f0000000 reads ...
+;   The address after "decoding off" is the one to reserve.
+; - Device Manager > Network adapters > the adapter > Properties >
+;   Resources lists a Memory Range that starts at F0000000.
+; Use this file only for F0000000. For another address use Device
+; Manager with that address (README.TXT).
+;
+; Before merging, in Device Manager > Computer > Properties:
+; - Reserve Resources must list nothing under Interrupt request,
+;   Input/output, Direct memory access and Memory. Windows keeps all
+;   reservations in the one value below, so this file REPLACES any
+;   reservation listed there. If some are listed, add F0000000-F0000FFF
+;   in Device Manager instead.
+; - View Resources > Memory must list no device in F0000000-F0000FFF
+;   (with the adapter at its usual address after a restart).
+;
+; Merge: double-click the file, choose Yes, then OK, and restart Windows
+; (the reservation takes effect at the next start).
+; Check: Reserve Resources > Memory lists F0000000 - F0000FFF.
+; Undo: Reserve Resources > Memory > select it > Remove > OK, or merge
+; RESFREE.REG (it removes every reservation) and restart.
+
+[HKEY_LOCAL_MACHINE\Enum\HTREE\RESERVED\0]
+"ForcedConfig"=hex:00,04,00,00,00,00,00,00,2c,00,00,00,01,00,00,00,01,00,14,00,\
+  00,00,00,f0,ff,0f,00,f0,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,\
+  00,00,00,00,00,00,00,00,00,00,00

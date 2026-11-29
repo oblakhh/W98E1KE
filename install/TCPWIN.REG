@@ -1,0 +1,21 @@
+REGEDIT4
+
+; TCPWIN.REG - W98E1KE: a larger TCP receive window for Windows 98 SE.
+; Sets DefaultRcvWindow, the receive window Windows 98's TCP/IP (MSTCP)
+; offers on every connection that does not choose its own buffer size,
+; to 64240 bytes (44 full Ethernet segments of 1460 bytes). Without the
+; value Windows 98 offers 8760 bytes, which holds a download on a
+; gigabit LAN to about 190 Mbit/s whatever the card. With it the same
+; download runs about four times faster (README.TXT, "Faster TCP").
+;
+; It applies to TCP/IP on every adapter (dial-up included), not only to
+; this driver's. 64240 is below 65535, so no window scaling is needed:
+; Windows 98 SE ignores Tcp1323Opts without Microsoft's VTCP.386 hotfix
+; (KB 239705), and this file leaves it alone. The value is a string, as
+; Windows 98 reads it (KB 158474).
+;
+; Merge: double-click the file, choose Yes, then OK, and restart Windows.
+; Undo: merge TCPDEF.REG and restart.
+
+[HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\VxD\MSTCP]
+"DefaultRcvWindow"="64240"

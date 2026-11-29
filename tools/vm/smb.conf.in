@@ -1,0 +1,42 @@
+# smb.conf.in - the test network's SMB server (tools/vm/services.sh writes
+# $SVC_DIR/smb/smb.conf from it, docs/development.md "The test network"). An smbd of our
+# own, run as the user, on 127.0.0.1 only (services.sh's SVC_BIND), for
+# Windows 98's Client for Microsoft Networks: SMB1 (NT LM 0.12) over the
+# NetBIOS session service, LANMAN and NTLMv1 authentication, every user
+# mapped to the guest account.
+# @NAME@ placeholders are filled in by services.sh.
+[global]
+  workgroup = WORKGROUP
+  netbios name = E1KHOST
+  netbios aliases = E1KCTL
+  server string = W98E1KE test host
+  server role = standalone server
+  smb ports = @SMB_PORT@
+  interfaces = @BIND@
+  bind interfaces only = yes
+  disable netbios = yes
+  server min protocol = NT1
+  lanman auth = yes
+  ntlm auth = yes
+  map to guest = Bad User
+  guest account = @USER@
+  passdb backend = tdbsam:@DIR@/private/passdb.tdb
+  private dir = @DIR@/private
+  lock directory = @DIR@/lock
+  state directory = @DIR@/state
+  cache directory = @DIR@/cache
+  pid directory = @DIR@
+  ncalrpc dir = @DIR@/ncalrpc
+  log file = @DIR@/smbd.log
+  log level = 1
+  load printers = no
+  printing = bsd
+  printcap name = /dev/null
+  disable spoolss = yes
+
+[SUITE]
+  comment = W98E1KE network suite transfers
+  path = @SHARE@
+  read only = no
+  guest ok = yes
+  force user = @USER@

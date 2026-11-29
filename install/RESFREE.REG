@@ -1,0 +1,14 @@
+REGEDIT4
+
+; RESFREE.REG - W98E1KE: undo RESERVE.REG. Empties Windows 98 SE's list
+; of reserved resources (Device Manager > Computer > Properties > Reserve
+; Resources), as removing every entry there and OK does.
+;
+; This removes ALL reservations, also any made in Device Manager for
+; other hardware. To remove only F0000000-F0000FFF, use Device Manager:
+; Reserve Resources > Memory > select it > Remove > OK.
+;
+; Merge: double-click the file, choose Yes, then OK, and restart Windows.
+
+[HKEY_LOCAL_MACHINE\Enum\HTREE\RESERVED\0]
+"ForcedConfig"=hex:00,04,00,00,00,00,00,00,00,00,00,00

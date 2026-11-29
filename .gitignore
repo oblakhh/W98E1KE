@@ -1,0 +1,11 @@
+/build/
+/dist/
+/tmp/
+/ref/*
+!/ref/README.md
+/issues/
+/journal.md
+/tools/vm/deploy/
+__pycache__/
+/.idea/
+/private/

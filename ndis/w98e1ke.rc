@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 W98E1KE contributors */
+/* w98e1ke.rc - the driver's version resource, from include/version.h */
+#include "version.h"
+
+#define E1K_FILEVER E1K_VERSION_MAJOR, E1K_VERSION_MINOR, E1K_VERSION_PATCH, 0
+
+1 VERSIONINFO
+FILEVERSION E1K_FILEVER
+PRODUCTVERSION E1K_FILEVER
+FILEFLAGSMASK 0x3F
+FILEFLAGS 0
+FILEOS 0x40004      /* VOS_NT_WINDOWS32 */
+FILETYPE 3          /* VFT_DRV */
+FILESUBTYPE 6       /* VFT2_DRV_NETWORK */
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "W98E1KE contributors"
+            VALUE "FileDescription", "W98E1KE, Intel 82579LM/82574L NDIS 5.0 miniport for Windows 98 SE"
+            VALUE "FileVersion", E1K_VERSION_STR E1K_BUILD_STR
+            VALUE "InternalName", "W98E1KE"
+            VALUE "LegalCopyright", "Copyright (c) 2026 W98E1KE contributors, MIT license"
+            VALUE "OriginalFilename", "W98E1KE.SYS"
+            VALUE "ProductName", E1K_NAME_STR
+            VALUE "ProductVersion", E1K_VERSION_STR E1K_BUILD_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

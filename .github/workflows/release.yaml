@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 W98E1KE contributors
+#
+# Releases (docs/build.md "Releases"): every new tag vX.Y.Z publishes the
+# release W98E1KE X.Y.Z. The tag must equal the version of include/version.h
+# and RELEASE-NOTES.md must have its section "## W98E1KE X.Y.Z", or the
+# workflow stops before it builds. A manual run builds the packages of a
+# development build as the artifact w98e1ke-release only and publishes
+# nothing. The packages: the kit w98e1ke-<label>.zip, the source archive
+# w98e1ke-<label>-source.tar.gz and SHA256SUMS. The build image is
+# docker/Dockerfile, documented in docker/README.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # no build record artifact next to the packages
+  DOCKER_BUILD_RECORD_UPLOAD: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+      label: ${{ steps.v.outputs.label }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Version from include/version.h
+        id: v
+        run: |
+          version=$(sed -n 's/^#define E1K_VERSION_STR *"\([^"]*\)".*/\1/p' include/version.h)
+          if [ -z "$version" ]; then
+            echo "::error::no E1K_VERSION_STR in include/version.h"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match version.h's version $version (expected v$version)"
+              exit 1
+            fi
+            if ! sh tools/release_notes.sh "$version" > /dev/null 2> err.txt; then
+              echo "::error::$(cat err.txt)"
+              exit 1
+            fi
+            if [ -s err.txt ]; then echo "::warning::$(cat err.txt)"; fi
+            build=
+          else
+            build="-dev.$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S).g$(git rev-parse --short HEAD)"
+          fi
+          {
+            echo "version=$version"
+            echo "build=$build"
+            echo "label=$version$build"
+          } >> "$GITHUB_OUTPUT"
+          echo "W98E1KE $version$build"
+
+  package:
+    needs: version
+    runs-on: ubuntu-24.04
+    env:
+      E1K_BUILD: ${{ needs.version.outputs.build }}
+      LABEL: ${{ needs.version.outputs.label }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: docker
+          file: docker/Dockerfile
+          load: true
+          tags: w98e1ke-build:ci
+          cache-from: type=gha,scope=w98e1ke-build
+          cache-to: type=gha,mode=max,scope=w98e1ke-build
+
+      - name: Build and package
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -e E1K_BUILD w98e1ke-build:ci
+          sh -ec 'tools/build_all.sh; tools/package_release.sh "$0"' "$LABEL"
+
+      - name: Source archive
+        run: tools/source_archive.sh "$LABEL"
+
+      - name: SHA256SUMS
+        run: |
+          cd dist
+          sha256sum -- w98e1ke-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: w98e1ke-release
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [version, package]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.version.outputs.version }}
+      LABEL: ${{ needs.version.outputs.label }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: w98e1ke-release
+          path: assets
+
+      - name: Release notes
+        run: |
+          sh tools/release_notes.sh "$VERSION" > notes.md
+          cat >> notes.md <<NOTES
+
+          ### Installation
+
+          Unzip \`w98e1ke-$LABEL.zip\` and copy its folder \`W98E1KE\` to the Windows 98 SE PC.
+          In Control Panel > System > Device Manager, open the card (Other devices > PCI Ethernet Controller),
+          Driver > Update Driver > Next > "Display a list of all the drivers in a specific location" > Next
+          (Network adapters > Next) > Have Disk, enter that folder, OK, and restart Windows when asked.
+          \`README.TXT\` in the kit says more, including how to remove the driver.
+
+          The complete source of this build is \`w98e1ke-$LABEL-source.tar.gz\`, and \`SHA256SUMS\` lists the files' checksums.
+          NOTES
+          cat notes.md
+
+      - name: Publish
+        run: |
+          ls -l assets
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" assets/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" assets/* --verify-tag \
+              --title "W98E1KE $VERSION" --notes-file notes.md
+          fi
