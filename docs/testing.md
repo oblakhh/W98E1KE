@@ -276,6 +276,17 @@ the stale adapter is not enough while a key offers NDIS2.
 Windows empties `Real Mode Net` and PROTOCOL.INI's bindings itself.
 Check `C:\AUTOEXEC.BAT` after an OK in the Network dialog.
 
+### MS-DOS mode and back
+
+Start > Shut Down > "Restart in MS-DOS mode", then `EXIT` at the prompt.
+The log of the new start has the `up on` line with other BARs than after
+a boot, and `netsuite.sh --steps dhcp,ping --ping-count 100` passes. An
+adapter with problem 29 was given no interrupt, and `E1KLOG.EXE` then
+finds no log ([windows98-ndis.md](windows98-ndis.md), "The return from
+MS-DOS mode"). The VM shows the failure only with IRQ steering off
+(bit 1 of `Options` clear) and the interrupt line register set to 0 at
+the prompt.
+
 ### Disable and enable, a forced reset
 
 1. **Disable**: Device Manager > the adapter > Properties > "Disable in
@@ -657,6 +668,7 @@ above `core/hw/` only.
 | Forced reset, reset with sends pending | traffic passes after each | traffic passes, a 4 GB upload checks out across a reset with 46 sends pending |
 | Lost-DPC recovery, failed-reset retry | yes (debug switches) | late DPCs run by the 50 ms timer |
 | Disable and enable | yes, BAR0 moved | 3 cycles with the memory reservation |
+| MS-DOS mode and back | yes, BARs moved | yes, with the Q77's entry for IRQ steering. Without it problem 29 |
 | NetBEUI | bound beside TCP/IP, frames captured | a NetBEUI-only session with a second Windows machine, 20 MiB each way from each side |
 | DOS box on a mapped drive | copies equal | copies equal |
 | Statistics OIDs against the MAC's counters | equal | not read after a long run |

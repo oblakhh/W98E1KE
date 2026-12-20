@@ -54,6 +54,7 @@ and what is left for later is in [ROADMAP.md](../ROADMAP.md).
 | Windows 98 SE without ACPI is the tested configuration. | Without ACPI Windows 98 takes PCI interrupts from the BIOS's `$PIR` table, its best-tested path on boards of this age. |
 | `MiniportInitialize` checks that no other device answers inside BAR0 and BAR1 and fails with `NDIS_STATUS_RESOURCE_CONFLICT` on one. | Windows 98 can move a BAR onto a device it does not know, and running there writes into that device ([windows98-ndis.md](windows98-ndis.md), "Resources"). |
 | The kit carries `RESERVE.REG` and `RESFREE.REG`, and its README gives Device Manager's steps first. | Users of affected boards get the reservation ready to merge. Windows keeps every reservation in one value, so the file replaces any others. |
+| The return from MS-DOS mode is fixed with a registry entry for Windows' own IRQ steering. The kit's README gives it, and neither the INF nor a `.REG` file in the kit sets it. No DOS helper. | Windows never starts the driver in that case, so the driver cannot help. Steering changes how every PCI device gets its interrupt, which is the user's choice. The entry serves one chipset, the only one it is tested on ([windows98-ndis.md](windows98-ndis.md), "The return from MS-DOS mode"). |
 
 ## Diagnostics
 

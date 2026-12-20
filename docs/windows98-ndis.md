@@ -583,6 +583,71 @@ does not rebuild it, and after `RESERVE.REG` and a restart Windows adds
 the range to it on its own. The reservation works without writing it, so
 the `.REG` files leave it alone. What reads it is not known.
 
+### The return from MS-DOS mode
+
+"Restart in MS-DOS mode" stops the adapter like a disable, and `EXIT`
+starts Windows again without a run of the BIOS. What PCI.VXD (4.10.2222)
+does with a network adapter in between, read from its code, from
+CONFIGMG.VXD's, from the registers at the DOS prompt in QEMU and from an
+Intel Q77 board's after the return:
+
+- **On the way out** NDIS calls the shutdown handler and `MiniportHalt`.
+  PCI.VXD then sets the BARs to 0, turns decoding off and puts a
+  function with the power management capability into D3. With IRQ
+  steering on it also sets the interrupt line register (3Ch) to 0.
+- **On the way back** it puts the function into D0. A function without
+  `No_Soft_Reset`, such as the 82579 (`PMCSR` 2000), may lose its
+  configuration header in that transition, the interrupt line included.
+  This is the likely reason why the 82579's interrupt line reads 0 after
+  the return. QEMU's 82574L keeps it.
+- **The BARs** are assigned afresh, as at an enable ("Assignment" above).
+- **The interrupt** is assigned afresh only with IRQ steering. Without
+  it PCI.VXD takes the interrupt line as the BIOS's assignment, and an
+  interrupt line of 0 on a function with an interrupt pin makes it
+  disable the function as hardware (`CM_Disable_DevNode` with
+  `CM_DISABLE_HARDWARE`): problem 29, no `DriverEntry`, no network until
+  a restart. Display controllers are exempt. In QEMU with steering off
+  the adapter comes back, and it gets problem 29 as soon as the register
+  is set to 0 at the DOS prompt.
+
+**IRQ steering** is bit 1 of `Options` under
+`HKLM\System\CurrentControlSet\Services\VxD\PCI` (Device Manager > PCI
+bus > IRQ Steering). `MACHINE.INF` sets it. It needs an interrupt
+routing table and a miniport for the interrupt router. The table is
+`$PIR` in memory (`IRQTableStatus` 21, skipped with bit 8 of `Options`
+set) or comes from the PCI BIOS, by a protected-mode call (22, with bit
+5 set) or a real-mode call (23). Windows looks the miniport up under the
+subkey `IRQMiniports` by device and vendor ID (`70008086`): the router's
+own ID, then the compatible router the table names, then every PCI
+device. A table from the PCI BIOS names no router, so only the last
+applies there. The newest
+Intel entries are the 82801AA and 82801AB. Without a match steering
+stays off, `IRQMiniportDataStatus` reads 2 and the tab says "Could not
+find IRQ Miniport Data in registry". With one `IRQMiniportDataStatus`
+and `IRQMINIPORTStatus` read 20.
+
+The Intel entries name `PCIMP.PCI` with `Instance` 1. That routine
+writes the interrupt into the router's configuration register that
+`$PIR` gives as the link value, any from 40h up, so it also serves later
+Intel chipsets, whose PIRQ registers are 60h-63h and 68h-6Bh. On an
+Intel Q77 board (router 8086:1E47, compatible router 8086:27B8, both
+without an entry) `$PIR` uses those links, the 82579 on 68h. With an
+entry `1E478086` steering runs, the devices keep the interrupts the BIOS
+gave them, and the 82579 comes back from MS-DOS mode with its interrupt
+and new BARs:
+
+    [HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\VxD\PCI\IRQMiniports\1E478086]
+    "Name"="Intel Q77"
+    "Path"="PCIMP.PCI"
+    "Instance"=hex:01,00,00,00
+
+That board ran with `Options` 0122 (on the tab "Get IRQ table using MS
+Specification table" cleared, the other boxes ticked) and
+`IRQTableStatus` 23. The lookup through `$PIR` (`IRQTableStatus` 21) has
+run in QEMU only. The steps for users are in the kit's README
+([install/README.md](../install/README.md), "No network after MS-DOS
+mode").
+
 ## The INF
 
 What a Windows 98 setup INF writes into the registry for an NDIS

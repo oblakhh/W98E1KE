@@ -38,6 +38,11 @@ is in [docs/testing.md](docs/testing.md), "Verification status".
 - The hidden device at F0000000 on 7 Series boards: its identity is
   unproven, other boards are not surveyed, and the driver's refusal has
   run only against the host model.
+- IRQ steering on other 6 and 7 Series chipsets: the documented
+  registry entry names the Q77 alone. The others need their own ID in an
+  entry and a board to test it on.
+- `E1KLOG.EXE` has nothing to show when the driver is not loaded. The
+  driver could leave the reason of a failed start in the registry.
 - `DelReg` over registry entries that are present has not been observed.
 - Why the VMM global event that runs the DPC is late while the disk
   works in PIO mode.

@@ -168,6 +168,50 @@ Otherwise use the steps above. To undo, select the range under Reserve
 Resources > Memory > Remove, or merge `RESFREE.REG` (it removes every
 reservation), and restart.
 
+## No network after MS-DOS mode
+
+After Start > Shut Down > "Restart in MS-DOS mode" and `EXIT` the
+network can be gone until the PC is restarted. Device Manager then shows
+the adapter with Code 29. The adapter loses its interrupt setting on the
+way to MS-DOS mode and back, and Windows can give it a new one only if
+IRQ steering works. Its list of chipsets for that ends around 1999.
+Restarting the PC instead of typing `EXIT` always brings the network
+back.
+
+On a board with the Intel Q77 chipset (the board's manual names it) a
+registry entry adds the chipset to that list:
+
+1. Control Panel > System > Device Manager > System devices > PCI bus >
+   Properties > IRQ Steering. Tick "Use IRQ Steering", OK, and restart
+   Windows. If the tab then says "Could not find IRQ Miniport Data in
+   registry", the chipset is missing from the list: go on.
+2. Put these lines into a new file in Notepad and save it as
+   `C:\STEERON.REG` (Save as type: All Files). `REGEDIT4` is the first
+   line, no line starts with a space, the line in brackets stays one
+   line, and Enter ends the last one:
+
+       REGEDIT4
+
+       [HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\VxD\PCI\IRQMiniports\1E478086]
+       "Name"="Intel Q77"
+       "Path"="PCIMP.PCI"
+       "Instance"=hex:01,00,00,00
+
+3. Double-click the file, Yes, OK, and restart Windows. The message is
+   gone from the tab. This was tested with "Get IRQ table using MS
+   Specification table" cleared and the other boxes ticked. If the tab
+   still reports an error, or a device stops working, set the boxes that
+   way and restart.
+4. IRQ steering covers every PCI device, so check that sound, graphics,
+   USB and the network work, then try MS-DOS mode and `EXIT`.
+
+To undo, start `REGEDIT`, open the key `IRQMiniports` named above and
+delete `1E478086` under it, nothing else. Clear "Use IRQ Steering" if it
+was clear before, and restart. If Windows does not start, delete the key
+in Safe Mode (F8 at the start), which is enough to turn steering off
+again. The entry is for the Q77 only and does nothing on another
+chipset.
+
 ## Troubleshooting
 
 The driver keeps its log in memory. To save it for a bug report, open an
@@ -186,6 +230,11 @@ F8 at start, "Logged").
   speed). The log's `link diag` lines show what each side offered.
 - **No network after Device Manager's disable and enable** on a 7 Series
   board: the reservation above.
+- **No network after "Restart in MS-DOS mode" and `EXIT`**: "No network
+  after MS-DOS mode" above.
+- **E1KLOG finds no log** ("no log ring found"): Windows has not loaded
+  the driver, so there is no log. Look at the adapter in Device Manager
+  and send the code it shows ("Code 29", for example) with the report.
 - **The network stalls for seconds or minutes while the disk is busy**,
   or Windows freezes during large transfers: the hard disk runs without
   DMA. On boards whose SATA controller is in IDE mode, Windows 98's own
@@ -221,9 +270,10 @@ F8 at start, "Logged").
    wizard come back at every start.
 
 `TCPWIN.REG`'s setting and a memory reservation stay. `TCPDEF.REG` and
-`RESFREE.REG` (or Reserve Resources) undo them. The network components
-Windows added with the adapter (Client for Microsoft Networks, TCP/IP)
-stay too. Before installing a newer version, remove this one.
+`RESFREE.REG` (or Reserve Resources) undo them. An entry for IRQ
+steering stays too ("No network after MS-DOS mode"), and so do the
+network components Windows added with the adapter (Client for Microsoft
+Networks, TCP/IP). Before installing a newer version, remove this one.
 
 ## License
 

@@ -118,6 +118,11 @@ KiB from a line boundary.
   lies after the ring and names its own address.
 - `E1KLOG.EXE` and `E1KPM.EXE` decode only the block layout they were
   built with. Use the tools built with the installed driver.
+- Without a loaded driver there is no ring: `LogRing` still holds the
+  address of an earlier start, and the tool says that it holds no log
+  ring. The adapter's problem code (Device Manager, or `Problem` in
+  `HKEY_DYN_DATA\Config Manager\Enum`) says why Windows did not start
+  it.
 - `/follow` keeps adding the lines the driver logs, every 250 ms, for
   SECS seconds or until killed. It reports lines lost when the driver
   logs more than 64 KiB between two looks, and waits for the ring to
